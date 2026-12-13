@@ -52,7 +52,7 @@ features_classic:
   welch_n_fft: 400                # 2.0 s Welch window at 200 Hz -> 0.5 Hz resolution
 
 features_ub:
-  model_size: "base"              # 85M params (also xtiny=1.6M, tiny=5.3M, small=21M)
+  model_size: "base"              # ViT-B 85M encoder (from universal_brain/configs/model_sizes.yaml)
   device_modality: "eeg"
   batch_size: 8                   # Conservative default for Kaggle T4 (16 GB VRAM); verify in Step 3
 

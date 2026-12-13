@@ -104,12 +104,13 @@ def _fit_and_score_branch(
 def nadeau_bengio_paired_ttest(
     scores_a: np.ndarray,
     scores_b: np.ndarray,
-    test_fraction: float,
+    test_to_train_ratio: float,
 ) -> tuple[float, float]:
     """Corrected resampled paired t-test (Nadeau & Bengio, 2003) for repeated K-fold CV.
 
     Standard paired t-tests overestimate significance across overlapping CV folds;
-    scaling the variance by ``(1/k + n_test/n_train)`` corrects for fold correlation.
+    scaling the sample variance by ``(1/k + n_test/n_train)`` corrects for fold overlap,
+    where ``n_train`` is the actual subsampled few-shot training size (not the full fold).
     """
     diff = np.asarray(scores_a, dtype=np.float64) - np.asarray(scores_b, dtype=np.float64)
     k = len(diff)
@@ -119,7 +120,7 @@ def nadeau_bengio_paired_ttest(
     var_d = float(np.var(diff, ddof=1))
     if var_d <= 0.0:
         return 0.0, 1.0
-    corr_var = (1.0 / k + test_fraction / (1.0 - test_fraction)) * var_d
+    corr_var = (1.0 / k + float(test_to_train_ratio)) * var_d
     t_stat = mean_d / np.sqrt(corr_var)
     p_val = float(2.0 * stats.t.sf(np.abs(t_stat), df=k - 1))
     return float(t_stat), p_val
@@ -236,7 +237,7 @@ def compute_paired_comparison(
 ) -> pd.DataFrame:
     """Compute paired delta AUROC (branch_a - branch_b), win rate, and Nadeau-Bengio p-value."""
     rows: list[dict[str, Any]] = []
-    test_fraction = 1.0 / float(n_splits)
+    fallback_ratio = 1.0 / float(max(1, n_splits - 1))
 
     for n_shot, grp in raw_df.groupby("n_shot"):
         piv = grp.pivot(index="split_id", columns="branch", values="auroc")
@@ -245,10 +246,15 @@ def compute_paired_comparison(
         a = piv[branch_a].to_numpy()
         b = piv[branch_b].to_numpy()
         diff = a - b
-        t_stat, p_val = nadeau_bengio_paired_ttest(a, b, test_fraction=test_fraction)
+        if "n_test" in grp.columns and "n_train" in grp.columns:
+            ratio = float(grp["n_test"].mean() / grp["n_train"].mean())
+        else:
+            ratio = fallback_ratio
+        t_stat, p_val = nadeau_bengio_paired_ttest(a, b, test_to_train_ratio=ratio)
         rows.append(
             {
                 "n_shot": int(n_shot),
+                "n_test_over_n_train": ratio,
                 f"{branch_a}_auroc": float(np.mean(a)),
                 f"{branch_b}_auroc": float(np.mean(b)),
                 "delta_mean": float(np.mean(diff)),

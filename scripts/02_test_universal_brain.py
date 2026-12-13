@@ -25,7 +25,7 @@ import torch
 
 DEFAULT_SET_PATH = Path("data/inspect/ds003478/sub-001/eeg/sub-001_task-Rest_run-01_eeg.set")
 
-DROP_CHANNELS = ["HEOG", "VEOG", "CB1", "CB2"]
+DROP_CHANNELS = ["HEOG", "VEOG", "CB1", "CB2", "EKG", "ECG"]
 CHANNEL_RENAME = {
     "FP1": "Fp1",
     "FPZ": "Fpz",

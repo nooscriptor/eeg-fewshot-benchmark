@@ -19,7 +19,11 @@ from scipy.signal import welch
 
 from .preprocessing import preprocess_for_classic, slice_epochs_from_starts
 
-EPS = 1e-12
+# MNE stores EEG signals in Volts (V), so integrated 1-45 Hz PSD power is ~1e-12 to 1e-10 V^2.
+# Denominator epsilon in V^2 must be << 1e-12 (1e-30) so relative bandpowers sum strictly to 1.0,
+# while EPS_RATIO protects log10 on dimensionless ratios in [0, 1].
+EPS_POWER = 1e-30
+EPS_RATIO = 1e-12
 
 
 def _trapz(y: np.ndarray, x: np.ndarray, axis: int = -1) -> np.ndarray:
@@ -84,8 +88,8 @@ def extract_classic_features(
                 f"No Welch frequency bins found in band '{b_name}' [{f_lo}, {f_hi}] Hz"
             )
         bp = _trapz(psd[..., mask], freqs[mask], axis=-1)
-        rel_power = bp / (total_power + EPS)
-        rel_log_bands[:, :, b_idx] = np.log10(rel_power + EPS).astype(np.float32)
+        rel_power = bp / np.maximum(total_power, EPS_POWER)
+        rel_log_bands[:, :, b_idx] = np.log10(np.maximum(rel_power, EPS_RATIO)).astype(np.float32)
 
     epoch_features = rel_log_bands.reshape(n_windows, n_channels * len(band_names))
     feature_names = [f"{ch}_{b}" for ch in ch_names for b in band_names]

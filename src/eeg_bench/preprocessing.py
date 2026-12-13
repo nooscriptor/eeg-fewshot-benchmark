@@ -95,7 +95,7 @@ def preprocess_for_classic(raw_clean: mne.io.BaseRaw, cfg: dict[str, Any]) -> mn
       1. Notch filter (powerline + harmonics) while still at native sfreq (500 Hz).
       2. Zero-phase bandpass (0.5-45 Hz) BEFORE resampling to act as anti-aliasing filter.
       3. Resample to target_sfreq (200 Hz) to match Branch A temporal resolution.
-      4. Common Average Reference (CAR) on clean scalp EEG channels only.
+      4. Common Average Reference (CAR) on the 62 retained EEG channels (60 scalp + M1/M2).
     """
     prep = cfg["preprocessing"]
     raw = raw_clean.copy()

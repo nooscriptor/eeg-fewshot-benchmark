@@ -86,6 +86,12 @@ def parse_args() -> argparse.Namespace:
         help="Subject-level epoch aggregation rule for evaluation (default: mean).",
     )
     parser.add_argument(
+        "--feature-bank",
+        type=Path,
+        default=None,
+        help="Optional explicit path to feature_bank.npz (defaults to <out-dir>/feature_bank.npz).",
+    )
+    parser.add_argument(
         "--skip-extraction",
         action="store_true",
         help="Skip extraction and run evaluation directly on existing feature_bank.npz.",
@@ -108,7 +114,9 @@ def main() -> None:
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
-    bank_path = args.out_dir / "feature_bank.npz"
+    bank_path = (
+        args.feature_bank if args.feature_bank is not None else args.out_dir / "feature_bank.npz"
+    )
     if not args.skip_extraction:
         adapter = OpenNeuroDS003478Adapter(
             cfg=cfg,

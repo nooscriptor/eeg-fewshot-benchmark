@@ -90,6 +90,10 @@ def test_null_noise_yields_chance_auroc_no_leakage():
     paired = compute_paired_comparison(raw_df, "universal_brain", "classic_psd", n_splits=5)
     assert len(paired) == len(cfg["evaluation"]["n_shots"])
     assert np.all(np.isfinite(paired["nb_p_value"]))
+    # Verify actual n_test / n_train ratio scales inversely with n_shot (not fixed 24/97)
+    ratios = paired.set_index("n_shot")["n_test_over_n_train"]
+    assert ratios.loc[15] > ratios.loc[30] > ratios.loc[50] > ratios.loc[80]
+    assert np.isclose(ratios.loc[80], 24.2 / 80.0, atol=0.01)
 
 
 def test_channel_hygiene_and_deterministic_ordering():
@@ -129,3 +133,7 @@ def test_classic_pipeline_does_not_mutate_clean_raw_and_matches_windows():
     assert res["subject_mean"].shape == (20,)
     assert np.all(np.isfinite(res["epoch_features"]))
     assert len(res["feature_names"]) == 20
+    # Relative bandpowers across the 5 contiguous 1-45 Hz bands must sum strictly to 1.0
+    # even at realistic MNE Volt amplitudes (~1e-5 V -> ~1e-11 V^2 total power)
+    rel_lin = 10.0 ** res["epoch_features"].reshape(3, 4, 5)
+    np.testing.assert_allclose(rel_lin.sum(axis=-1), 1.0, atol=1e-5)
