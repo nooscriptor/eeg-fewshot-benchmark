@@ -69,7 +69,7 @@ eeg-fewshot-benchmark/
 ├── docs/             # Methodology
 ├── notebooks/        # Kaggle runner
 ├── results/          # Result tables and plots
-├── scripts/          # Inspection, benchmark, confounding audit
+├── scripts/          # Inspection, benchmark, confounding audit, model comparisons
 ├── src/eeg_bench/    # Data loading, features, evaluation
-└── tests/            # Leakage and preprocessing tests
+└── tests/            # Leakage, preprocessing and metric tests
 ```

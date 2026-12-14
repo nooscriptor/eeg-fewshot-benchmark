@@ -20,6 +20,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, balanced_accuracy_score, roc_auc_score
 from sklearn.model_selection import (
@@ -47,22 +48,28 @@ def _stratified_subsample(
     return train_idx[sub_pos]
 
 
-def _fit_and_score_branch(
+def fit_linear_probe(
     X_train: np.ndarray,
     y_train: np.ndarray,
-    X_test: np.ndarray,
-    y_test: np.ndarray,
     c_grid: list[float],
     inner_cv_splits: int,
     seed: int,
-) -> dict[str, float]:
-    """Fit nested-CV L2 linear probe strictly on training subjects and score test subjects."""
+    selection: str = "roc_auc",
+) -> tuple[GridSearchCV, float]:
+    """Fit the nested-CV L2 linear probe on training subjects; return ``(model, best_c)``.
+
+    ``selection="roc_auc"`` only ranks subjects: when several C tie, the strongest penalty wins
+    and probabilities collapse to the base rate. Use ``"neg_log_loss"`` whenever probabilities or
+    a fixed cutoff are scored.
+    """
     class_counts = np.bincount(y_train)
     min_class = int(class_counts[class_counts > 0].min())
     n_inner = max(2, min(inner_cv_splits, min_class))
 
     pipe = Pipeline(
         [
+            # No-op on EEG features (always finite); fills missing covariates from training only
+            ("imputer", SimpleImputer(strategy="median")),
             ("scaler", StandardScaler()),
             ("clf", LogisticRegression(solver="lbfgs", max_iter=2000, random_state=seed)),
         ]
@@ -79,20 +86,32 @@ def _fit_and_score_branch(
         estimator=pipe,
         param_grid=param_grid,
         cv=inner_cv,
-        scoring="roc_auc",
+        scoring=selection,
         refit=True,
         n_jobs=1,
     )
     search.fit(X_train, y_train)
-
-    y_prob = search.predict_proba(X_test)[:, 1]
-    y_pred = (y_prob >= 0.5).astype(int)
     best_c = (
         1.0 / float(search.best_params_["clf__alpha"])
         if uses_alpha
         else float(search.best_params_["clf__C"])
     )
+    return search, best_c
 
+
+def _fit_and_score_branch(
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_test: np.ndarray,
+    y_test: np.ndarray,
+    c_grid: list[float],
+    inner_cv_splits: int,
+    seed: int,
+) -> dict[str, float]:
+    """Fit nested-CV L2 linear probe strictly on training subjects and score test subjects."""
+    search, best_c = fit_linear_probe(X_train, y_train, c_grid, inner_cv_splits, seed)
+    y_prob = search.predict_proba(X_test)[:, 1]
+    y_pred = (y_prob >= 0.5).astype(int)
     return {
         "auroc": float(roc_auc_score(y_test, y_prob)),
         "pr_auc": float(average_precision_score(y_test, y_prob)),

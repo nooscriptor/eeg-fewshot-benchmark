@@ -102,6 +102,14 @@ Alpha and delta shift with recording period in the same direction as the apparen
 |---|---|---|
 | Few-shot curve | `fewshot_*.csv` | `scripts/03_run_benchmark.py` |
 | Period among controls, same period | `confounding_audit.csv` | `scripts/04_audit_confounding.py` |
-| 5 band averages, no EEG, unseen period, classifiers, band power | `task_suite/*.csv` | Not yet in this branch |
+| 5 band averages, no EEG, unseen period, classifiers, band power | `task_suite/*.csv`, `task_suite.png` | `scripts/05_run_task_suite.py`, `scripts/06_plot_task_suite.py` |
 
-Script 04 needs the feature bank written by script 03, which is too large to commit. Pass its location with `--feature-bank` and the participant table with `--participants-tsv`.
+Scripts 04 and 05 use the extracted features written by script 03, which are not in the repository. After running script 03 with its default paths:
+
+```bash
+python scripts/04_audit_confounding.py --feature-bank outputs/ds003478/feature_bank.npz --participants-tsv data/cache/ds003478/participants.tsv
+python scripts/05_run_task_suite.py --bank-dir outputs/ds003478 --participants-tsv data/cache/ds003478/participants.tsv
+python scripts/06_plot_task_suite.py
+```
+
+Script 05 takes about 3 minutes on a laptop CPU. It also writes two exploratory tables that are not used here: `effect_replication.csv` and `subject_discrimination.csv`.
