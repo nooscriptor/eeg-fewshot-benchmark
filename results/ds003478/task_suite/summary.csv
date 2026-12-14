@@ -1,7 +1,7 @@
 task,n_train,representation,auroc,ci_low,ci_high
 bdi_full_cohort,15,classic_psd,0.6390,0.3094,0.9685
 bdi_full_cohort,15,global_bandpower,0.6556,0.3303,0.9808
-bdi_full_cohort,15,no_eeg,0.8673,0.6545,1.0801
+bdi_full_cohort,15,no_eeg,0.8673,0.6545,1.0000
 bdi_full_cohort,15,universal_brain,0.6543,0.3093,0.9993
 bdi_full_cohort,30,classic_psd,0.6516,0.4005,0.9027
 bdi_full_cohort,30,global_bandpower,0.6680,0.4507,0.8853

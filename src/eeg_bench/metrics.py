@@ -21,7 +21,10 @@ def score_predictions(y_true: np.ndarray, y_prob: np.ndarray) -> dict[str, float
 
 
 def nb_mean_ci(
-    values: np.ndarray, test_to_train_ratio: float, level: float = 0.95
+    values: np.ndarray,
+    test_to_train_ratio: float,
+    level: float = 0.95,
+    bounds: tuple[float, float] | None = None,
 ) -> tuple[float, float]:
     """CI of a resampled-CV mean using the Nadeau-Bengio corrected variance."""
     x = np.asarray(values, dtype=np.float64)
@@ -29,7 +32,11 @@ def nb_mean_ci(
     half = stats.t.ppf(0.5 + level / 2, df=k - 1) * np.sqrt(
         (1.0 / k + test_to_train_ratio) * x.var(ddof=1)
     )
-    return float(x.mean() - half), float(x.mean() + half)
+    lo, hi = float(x.mean() - half), float(x.mean() + half)
+    if bounds is not None:
+        lo = max(bounds[0], lo)
+        hi = min(bounds[1], hi)
+    return lo, hi
 
 
 def bootstrap_transfer_auroc(

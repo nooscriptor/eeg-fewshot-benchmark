@@ -59,12 +59,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--feature-bank",
         type=Path,
-        default=Path("outputs/kaggle_final/outputs/ds003478/feature_bank.npz"),
+        default=Path("outputs/ds003478/feature_bank.npz"),
     )
     parser.add_argument(
         "--participants-tsv",
         type=Path,
-        default=Path("outputs/kaggle_final/cache/ds003478/participants.tsv"),
+        default=Path("data/cache/ds003478/participants.tsv"),
     )
     parser.add_argument(
         "--config",

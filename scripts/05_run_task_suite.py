@@ -43,10 +43,9 @@ class Bank:
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    root = Path("outputs/kaggle_final")
-    p.add_argument("--feature-bank", type=Path, default=root / "outputs/ds003478/feature_bank.npz")
+    p.add_argument("--feature-bank", type=Path, default=Path("outputs/ds003478/feature_bank.npz"))
     p.add_argument(
-        "--participants-tsv", type=Path, default=root / "cache/ds003478/participants.tsv"
+        "--participants-tsv", type=Path, default=Path("data/cache/ds003478/participants.tsv")
     )
     p.add_argument("--config", type=Path, default=Path("configs/ds003478.yaml"))
     p.add_argument("--out-dir", type=Path, default=Path("results/ds003478/task_suite"))
@@ -101,7 +100,7 @@ def summarize(raw: pd.DataFrame, columns: tuple[str, ...] = ("auroc",)) -> pd.Da
     """Mean scores and Nadeau-Bengio AUROC interval per task, training size and feature set."""
     rows = []
     for (task, n_train, rep), g in raw.groupby(["task", "n_train_label", "representation"]):
-        lo, hi = nb_mean_ci(g["auroc"].to_numpy(), _ratio(g))
+        lo, hi = nb_mean_ci(g["auroc"].to_numpy(), _ratio(g), bounds=(0.0, 1.0))
         rows.append(
             {
                 "task": task,

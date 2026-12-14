@@ -107,8 +107,8 @@ Alpha and delta shift with recording period in the same direction as the apparen
 Scripts 04 and 05 use the extracted features written by script 03, which are not in the repository. After running script 03 with its default paths:
 
 ```bash
-python scripts/04_audit_confounding.py --feature-bank outputs/ds003478/feature_bank.npz --participants-tsv data/cache/ds003478/participants.tsv
-python scripts/05_run_task_suite.py --feature-bank outputs/ds003478/feature_bank.npz --participants-tsv data/cache/ds003478/participants.tsv
+python scripts/04_audit_confounding.py
+python scripts/05_run_task_suite.py
 python scripts/06_plot_task_suite.py
 ```
 

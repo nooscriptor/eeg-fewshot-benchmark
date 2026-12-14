@@ -20,6 +20,8 @@ def test_nb_ci_is_wider_than_naive_ci():
     naive = 2 * 2.01 * x.std(ddof=1) / np.sqrt(50)
     assert lo < x.mean() < hi
     assert (hi - lo) > 3 * naive
+    lo_c, hi_c = nb_mean_ci(np.full(50, 0.9) + x - 0.6, test_to_train_ratio=1.5, bounds=(0.0, 1.0))
+    assert 0.0 <= lo_c <= hi_c <= 1.0
 
 
 def test_bootstrap_of_identical_models_gives_zero_delta():
