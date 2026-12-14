@@ -1,0 +1,13 @@
+direction,n_train,n_test,representation,auroc,ci_low,ci_high
+outside_to_concurrent,77,44,nuisance,0.4800,0.3011,0.6589
+outside_to_concurrent,77,44,global_bandpower,0.6379,0.4632,0.7979
+outside_to_concurrent,77,44,classic_psd,0.6126,0.4379,0.7726
+outside_to_concurrent,77,44,universal_brain,0.6842,0.5137,0.8358
+outside_to_concurrent,77,44,stai_reference,0.9989,0.9937,1.0000
+outside_to_concurrent,77,44,hybrid_ub_psd,0.6716,0.4989,0.8274
+concurrent_to_outside,44,77,nuisance,0.2519,0.1526,0.3644
+concurrent_to_outside,44,77,global_bandpower,0.6415,0.5052,0.7622
+concurrent_to_outside,44,77,classic_psd,0.6541,0.5207,0.7785
+concurrent_to_outside,44,77,universal_brain,0.7548,0.6304,0.8622
+concurrent_to_outside,44,77,stai_reference,0.9937,0.9807,1.0000
+concurrent_to_outside,44,77,hybrid_ub_psd,0.7089,0.5778,0.8252

@@ -1,0 +1,7 @@
+direction,probe,global_bandpower,classic_psd,universal_brain
+outside_to_concurrent,logreg,0.6379,0.6126,0.6842
+outside_to_concurrent,knn,0.7021,0.6874,0.5937
+outside_to_concurrent,rf,0.6442,0.6358,0.6358
+concurrent_to_outside,logreg,0.6415,0.6541,0.7548
+concurrent_to_outside,knn,0.7252,0.6748,0.6896
+concurrent_to_outside,rf,0.7322,0.6770,0.7496
