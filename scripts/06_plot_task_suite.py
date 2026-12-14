@@ -16,26 +16,29 @@ MODELS = {
     "universal_brain": ("Universal Brain (768-d)", "#1f5aa6", "o"),
     "classic_psd": ("Welch PSD, 62 ch × 5 bands", "#c94c24", "s"),
     "global_bandpower": ("5 scalp-average band powers", "#1baf7a", "D"),
-    "nuisance": ("No EEG: order, age, sex, n windows", "#8a8a8a", "X"),
+    "no_eeg": ("No EEG: order, age, sex, n windows", "#8a8a8a", "X"),
 }
 CONTEXTS = {
-    "high_vs_low_bdi_outside": ("High vs low BDI, different periods (n=77)", "#8a8a8a", "X"),
-    "high_vs_low_bdi_concurrent": ("High vs low BDI, same period (n=44)", "#4a3aa7", "o"),
+    "high_vs_low_bdi_different_periods": (
+        "High vs low BDI, different periods (n=77)",
+        "#8a8a8a",
+        "X",
+    ),
+    "high_vs_low_bdi_same_period": ("High vs low BDI, same period (n=44)", "#4a3aa7", "o"),
     "late_vs_early_controls": ("Late vs early, low-BDI only (n=75)", "#b07a00", "s"),
 }
 
 
-def _rows(summary: pd.DataFrame, transfer: pd.DataFrame) -> list[tuple[str, pd.DataFrame]]:
-    full = summary[summary["n_train"].astype(str) == "full"].rename(
-        columns={"auroc_ci_low": "ci_low", "auroc_ci_high": "ci_high"}
-    )
-    out_in = transfer[transfer["direction"] == "outside_to_concurrent"]
+def _rows(summary: pd.DataFrame) -> list[tuple[str, pd.DataFrame]]:
+    full = summary[summary["n_train"].astype(str) == "full"]
     return [
         ("BDI, all subjects\n(order-confounded)", full[full["task"] == "bdi_full_cohort"]),
-        ("BDI, same period\n(CV, n=44)", full[full["task"] == "bdi_concurrent"]),
-        ("BDI, unseen period\n(train 77 → test 44)", out_in),
-        ("Negative control:\nperiod in low-BDI", full[full["task"] == "period_in_controls"]),
-        ("Positive control:\nsex", full[full["task"] == "sex"]),
+        ("BDI, same period\n(CV, n=44)", full[full["task"] == "bdi_same_period"]),
+        (
+            "BDI, unseen period\n(train 77 → test 44)",
+            summary[summary["task"] == "bdi_unseen_period"],
+        ),
+        ("Early vs late\n(controls only)", full[full["task"] == "period_in_controls"]),
     ]
 
 
@@ -60,12 +63,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dir", type=Path, default=Path("results/ds003478/task_suite"))
     args = parser.parse_args()
-    summary, transfer, bands = (
-        pd.read_csv(args.dir / f"{n}.csv") for n in ("summary", "context_transfer", "band_effects")
-    )
+    summary, bands = (pd.read_csv(args.dir / f"{n}.csv") for n in ("summary", "band_effects"))
 
     fig, (left, right) = plt.subplots(1, 2, figsize=(13, 6), width_ratios=[1.25, 1])
-    rows = _rows(summary, transfer)
+    rows = _rows(summary)
     for style_map, ax in ((MODELS, left), (CONTEXTS, right)):
         for label, color, marker in style_map.values():
             ax.plot([], [], marker, color=color, ms=8, mec="white", label=label)

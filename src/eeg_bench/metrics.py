@@ -1,55 +1,23 @@
-"""Metrics, uncertainty and anchored scaling shared by every benchmark task.
-
-Design borrowed from the Virtual Cell Challenge (Arc Institute, 2025/2026 wrap-ups):
-several non-redundant metrics, each read against a naive reference (0) and an
-independent measurement (1) instead of on its raw scale.
-"""
+"""Scores and 95% intervals shared by the model comparisons."""
 
 from __future__ import annotations
 
 import numpy as np
 from scipy import stats
-from sklearn.metrics import (
-    average_precision_score,
-    balanced_accuracy_score,
-    roc_auc_score,
-    roc_curve,
-)
-
-# Depend only on how subjects are ordered
-RANKING_METRICS = ("auroc", "pr_auc", "sens_at_spec80")
-# Also depend on probability values, so they need a probe selected by log-loss
-METRICS = (*RANKING_METRICS, "bal_acc", "brier_skill")
+from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 
 
-def probability_metrics(
-    y_true: np.ndarray, y_prob: np.ndarray, train_prevalence: float
-) -> dict[str, float]:
-    """Score predicted probabilities on five complementary metrics.
+def score_predictions(y_true: np.ndarray, y_prob: np.ndarray) -> dict[str, float]:
+    """AUROC, plus balanced accuracy at a 0.50 cutoff.
 
-    ``brier_skill`` is 1 - Brier / Brier(constant training prevalence): below 0 the model's
-    probabilities are worse than ignoring the EEG and quoting the base rate.
-    ``sens_at_spec80`` is the sensitivity reachable while keeping specificity >= 80%.
+    Balanced accuracy is only meaningful if the probe's C was selected by log-loss.
     """
     y = np.asarray(y_true, dtype=np.int64)
     p = np.asarray(y_prob, dtype=np.float64)
-    brier = float(np.mean((p - y) ** 2))
-    brier_ref = float(np.mean((train_prevalence - y) ** 2))
-    fpr, tpr, _ = roc_curve(y, p, drop_intermediate=False)
     return {
         "auroc": float(roc_auc_score(y, p)),
-        "pr_auc": float(average_precision_score(y, p)),
         "bal_acc": float(balanced_accuracy_score(y, (p >= 0.5).astype(int))),
-        "brier_skill": 1.0 - brier / brier_ref,
-        "sens_at_spec80": float(tpr[fpr <= 0.2 + 1e-12].max()),
     }
-
-
-def anchored_score(value: float, floor: float, ceiling: float) -> float:
-    """Rescale so the naive floor is 0 and the reference instrument is 1 (NaN if undefined)."""
-    if ceiling <= floor:
-        return float("nan")
-    return (value - floor) / (ceiling - floor)
 
 
 def nb_mean_ci(
@@ -92,6 +60,6 @@ def bootstrap_transfer_auroc(
     return {
         "auroc": {k: {"auroc": point[k], **_ci(boot[k])} for k in probs},
         "delta": {
-            (a, b): {"delta": point[a] - point[b], **_ci(boot[a] - boot[b])} for a, b in pairs
+            (a, b): {"delta_auroc": point[a] - point[b], **_ci(boot[a] - boot[b])} for a, b in pairs
         },
     }

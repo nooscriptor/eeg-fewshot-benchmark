@@ -1,0 +1,13 @@
+task,n_train,representation,auroc,bal_acc,ci_low,ci_high
+bdi_full_cohort,full,classic_psd,0.7149,0.5784,0.6103,0.8194
+bdi_full_cohort,full,global_bandpower,0.7171,0.5888,0.6096,0.8245
+bdi_full_cohort,full,no_eeg,0.9168,0.7918,0.8757,0.9579
+bdi_full_cohort,full,universal_brain,0.7748,0.6728,0.6652,0.8843
+bdi_same_period,full,classic_psd,0.7140,0.6173,0.5095,0.9185
+bdi_same_period,full,global_bandpower,0.7183,0.6122,0.5310,0.9057
+bdi_same_period,full,no_eeg,0.4643,0.4812,0.2928,0.6358
+bdi_same_period,full,universal_brain,0.6093,0.4975,0.3790,0.8396
+period_in_controls,full,classic_psd,0.6025,0.5784,0.4752,0.7298
+period_in_controls,full,global_bandpower,0.5932,0.5275,0.4620,0.7244
+period_in_controls,full,no_eeg,0.5763,0.5680,0.4392,0.7133
+period_in_controls,full,universal_brain,0.6618,0.6334,0.5150,0.8085

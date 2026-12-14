@@ -21,7 +21,7 @@ Welch uses 2 s segments (`nperseg = 400`, 0.5 Hz resolution). Bands are delta 1â
 Two simpler references were added later:
 
 - **5 band averages:** relative power averaged over the scalp, one value per band.
-- **No EEG:** recruitment order (`Original_ID`), age, sex and number of windows.
+- **No EEG:** recruitment order (`Original_ID`), age, sex and number of windows. Recruitment order is left out when the task is to tell early from late recordings.
 
 `ds003478` is not listed among the EEG pretraining studies in the installed `universal_brain/configs/eeg.yaml`.
 
@@ -34,7 +34,7 @@ Two simpler references were added later:
 - **Unseen-period test:** this is a single split. Predictions are averaged over 20 inner-CV seeds, because one seed can move the AUROC by about 0.1. Intervals come from a bootstrap over test subjects, with the trained model held fixed.
 - **Multiple comparisons:** no correction is applied anywhere.
 
-**Do not use the balanced accuracy columns** in `fewshot_summary.csv` or `fewshot_summary_median.csv`. Regularization is chosen by AUROC, which only measures ranking. When several strengths tie, the strongest wins and predicted probabilities shrink toward the base rate of 0.38, so a fixed 0.50 cutoff is misleading. AUROC does not use a cutoff.
+**Do not use the balanced accuracy columns** in `fewshot_summary.csv` or `fewshot_summary_median.csv`. Regularization is chosen by AUROC, which only measures ranking. When several strengths tie, the strongest wins and predicted probabilities shrink toward the base rate of 0.38, so a fixed 0.50 cutoff is misleading. AUROC does not use a cutoff. Balanced accuracy computed correctly, with regularization chosen by log-loss, is in `task_suite/log_loss_selection.csv`.
 
 ## 3. Few-shot results
 
@@ -108,8 +108,8 @@ Scripts 04 and 05 use the extracted features written by script 03, which are not
 
 ```bash
 python scripts/04_audit_confounding.py --feature-bank outputs/ds003478/feature_bank.npz --participants-tsv data/cache/ds003478/participants.tsv
-python scripts/05_run_task_suite.py --bank-dir outputs/ds003478 --participants-tsv data/cache/ds003478/participants.tsv
+python scripts/05_run_task_suite.py --feature-bank outputs/ds003478/feature_bank.npz --participants-tsv data/cache/ds003478/participants.tsv
 python scripts/06_plot_task_suite.py
 ```
 
-Script 05 takes about 3 minutes on a laptop CPU. It also writes two exploratory tables that are not used here: `effect_replication.csv` and `subject_discrimination.csv`.
+Script 05 takes about 3 minutes on a laptop CPU.

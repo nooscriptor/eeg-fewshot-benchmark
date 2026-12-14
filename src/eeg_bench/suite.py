@@ -1,4 +1,4 @@
-"""Task-based evaluation: one protocol applied to clinical tasks and to explicit controls."""
+"""Cross-validated and unseen-period comparisons of several feature sets on the same subjects."""
 
 from __future__ import annotations
 
@@ -14,18 +14,14 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from .eval_fewshot import _stratified_subsample, fit_linear_probe
-from .metrics import probability_metrics
-
-Fusion = tuple[str, tuple[str, str]]
+from .metrics import score_predictions
 
 
 @dataclass(frozen=True)
 class Task:
-    """A benchmark question: who is included, what is predicted and what it is meant to show."""
+    """Which subjects are included and which binary label is predicted."""
 
     name: str
-    question: str
-    role: str  # "clinical" | "negative_control" | "positive_control"
     subjects: np.ndarray  # row indices into the feature bank
     labels: np.ndarray  # binary labels aligned with ``subjects``
 
@@ -53,27 +49,6 @@ def _predict(
     return model.predict_proba(X_test)[:, 1]
 
 
-def _predict_all(
-    reps: dict[str, np.ndarray],
-    y: np.ndarray,
-    train: np.ndarray,
-    test: np.ndarray,
-    c_grid: list[float],
-    seed: int,
-    probe: str,
-    fusion: Fusion | None,
-    selection: str = "roc_auc",
-) -> dict[str, np.ndarray]:
-    probs = {
-        k: _predict(probe, X[train], y[train], X[test], c_grid, seed, selection)
-        for k, X in reps.items()
-    }
-    if fusion is None:
-        return probs
-    name, (a, b) = fusion
-    return {**probs, name: (probs[a] + probs[b]) / 2.0}
-
-
 def run_cv_task(
     task: Task,
     representations: dict[str, np.ndarray],
@@ -83,7 +58,6 @@ def run_cv_task(
     n_repeats: int = 10,
     seed: int = 42,
     probe: str = "logreg",
-    fusion: Fusion | None = None,
     selection: str = "roc_auc",
     n_jobs: int = -1,
 ) -> pd.DataFrame:
@@ -100,7 +74,6 @@ def run_cv_task(
         split_seed = seed + split_id if n_train is None else seed + split_id * 1009 + n_train
         if n_train is not None:
             train = _stratified_subsample(train, y[train], n_train, seed=split_seed)
-        probs = _predict_all(reps, y, train, test, c_grid, split_seed, probe, fusion, selection)
         return [
             {
                 "task": task.name,
@@ -109,9 +82,12 @@ def run_cv_task(
                 "split_id": split_id,
                 "n_train": len(train),
                 "n_test": len(test),
-                **probability_metrics(y[test], p, train_prevalence=float(y[train].mean())),
+                **score_predictions(
+                    y[test],
+                    _predict(probe, X[train], y[train], X[test], c_grid, split_seed, selection),
+                ),
             }
-            for name, p in probs.items()
+            for name, X in reps.items()
         ]
 
     splits = list(cv.split(np.zeros((len(y), 1)), y))
@@ -122,7 +98,7 @@ def run_cv_task(
 
 
 def run_transfer_task(
-    task: Task,
+    y: np.ndarray,
     representations: dict[str, np.ndarray],
     train: np.ndarray,
     test: np.ndarray,
@@ -130,19 +106,21 @@ def run_transfer_task(
     seed: int = 42,
     n_seeds: int = 20,
     probe: str = "logreg",
-    fusion: Fusion | None = None,
-) -> dict[str, object]:
-    """Train on ``train`` subjects, predict ``test`` subjects from an unseen context.
+) -> dict[str, np.ndarray]:
+    """Train on ``train`` subjects and return each feature set's probabilities for ``test``.
 
     With a single split, the inner-CV seed alone can move AUROC by about 0.1 through the choice
     of C, so probabilities are averaged over ``n_seeds`` inner-CV seeds.
     """
     if np.intersect1d(train, test).size:
         raise ValueError("Train and test subjects overlap.")
-    y = np.asarray(task.labels, dtype=np.int64)
-    reps = {k: X[task.subjects] for k, X in representations.items()}
-    runs = [
-        _predict_all(reps, y, train, test, c_grid, seed + i, probe, fusion) for i in range(n_seeds)
-    ]
-    probs = {k: np.mean([r[k] for r in runs], axis=0) for k in runs[0]}
-    return {"y": y[test], "prob": probs, "train_prevalence": float(y[train].mean())}
+    return {
+        name: np.mean(
+            [
+                _predict(probe, X[train], y[train], X[test], c_grid, seed + i)
+                for i in range(n_seeds)
+            ],
+            axis=0,
+        )
+        for name, X in representations.items()
+    }
